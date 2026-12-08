@@ -497,6 +497,18 @@ button {
   text-align: center;
 }
 
+.empty-list button {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid #dce5da;
+  border-radius: 8px;
+  background: #f7faf6;
+  color: #48634b;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
 .details-panel {
   overflow-y: auto;
   padding: clamp(18px, 3vw, 34px);
@@ -872,6 +884,165 @@ button {
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.see-more-cards {
+  margin-top: 2px;
+  padding: 9px 13px;
+  border: 1px solid #dce5da;
+  border-radius: 9px;
+  background: #f7faf6;
+  color: #48634b;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.see-more-cards:hover {
+  border-color: #b9cbb9;
+  background: #edf4eb;
+}
+
+.cards-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(820px, 84vh);
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #dfe7dd;
+  border-radius: 18px;
+  background: #fff;
+  color: #314334;
+  box-shadow: 0 24px 80px rgb(21 34 22 / 25%);
+}
+
+.cards-dialog::backdrop {
+  background: rgb(9 15 10 / 58%);
+  backdrop-filter: blur(4px);
+}
+
+.cards-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 21px 24px 16px;
+  border-bottom: 1px solid #e8eee6;
+}
+
+.cards-dialog-header h2 {
+  margin: 0;
+  color: #2d4431;
+  font-size: 19px;
+}
+
+.cards-dialog-header p {
+  margin: 6px 0 0;
+  color: #879287;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cards-dialog-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e2e8e0;
+  border-radius: 9px;
+  background: #f8faf7;
+  color: #667466;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.all-cards-list {
+  display: grid;
+  max-height: calc(min(820px, 84vh) - 92px);
+  gap: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 20px 16px;
+  list-style: none;
+  scrollbar-color: #cbd6c9 transparent;
+  scrollbar-width: thin;
+}
+
+.all-cards-row {
+  display: grid;
+  grid-template-columns: 30px 52px minmax(0, 1fr) 125px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf1eb;
+}
+
+.all-cards-rank {
+  color: #849084;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: center;
+}
+
+.all-cards-thumbnail {
+  display: flex;
+  width: 52px;
+  height: 70px;
+  overflow: hidden;
+  border: 1px solid #dce4d9;
+  border-radius: 8px;
+  background: #f5f7f2;
+}
+
+.all-cards-thumbnail .card-preview-artwork {
+  flex: 1;
+  border: 0;
+  border-radius: 7px;
+}
+
+.all-cards-info,
+.all-cards-price {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.all-cards-info strong {
+  overflow: hidden;
+  color: #344b37;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.all-cards-info span {
+  overflow: hidden;
+  color: #7f8b80;
+  font-size: 10px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.all-cards-price {
+  justify-items: end;
+}
+
+.all-cards-price strong {
+  color: #344f38;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.all-cards-price span {
+  color: #899489;
+  font-size: 9px;
+  text-align: right;
 }
 
 .card-market-disclaimer,
@@ -1316,6 +1487,55 @@ button {
 
 .dark-mode .card-carousel-controls button:hover {
   background: #222;
+}
+
+.dark-mode .see-more-cards {
+  border-color: #303030;
+  background: #151515;
+  color: #d3ddd4;
+}
+
+.dark-mode .see-more-cards:hover {
+  border-color: #484848;
+  background: #222;
+}
+
+.dark-mode .cards-dialog {
+  border-color: #303030;
+  background: #101010;
+  color: #e2e8e2;
+}
+
+.dark-mode .cards-dialog-header {
+  border-color: #292929;
+}
+
+.dark-mode .cards-dialog-header h2,
+.dark-mode .all-cards-info strong,
+.dark-mode .all-cards-price strong {
+  color: #e2e8e2;
+}
+
+.dark-mode .cards-dialog-header p,
+.dark-mode .all-cards-rank,
+.dark-mode .all-cards-info span,
+.dark-mode .all-cards-price span {
+  color: #969696;
+}
+
+.dark-mode .cards-dialog-close {
+  border-color: #303030;
+  background: #181818;
+  color: #ccc;
+}
+
+.dark-mode .all-cards-row {
+  border-color: #242424;
+}
+
+.dark-mode .all-cards-thumbnail {
+  border-color: #383838;
+  background: #171717;
 }
 
 .dark-mode .card-preview-image {

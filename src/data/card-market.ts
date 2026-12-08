@@ -121,5 +121,5 @@ export async function getTopPokemonCards(
 
   const workerCount = Math.min(DETAIL_CONCURRENCY, matchingCards.length);
   await Promise.all(Array.from({ length: workerCount }, () => loadCardDetails()));
-  return listings.sort((a, b) => b.marketPrice - a.marketPrice).slice(0, 5);
+  return listings.sort((a, b) => b.marketPrice - a.marketPrice).slice(0, 50);
 }

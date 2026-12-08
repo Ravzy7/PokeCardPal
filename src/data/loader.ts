@@ -1,41 +1,28 @@
-// Data Loader for Pokédex Generations I-III
-import pokemons from './pokemon-data.json';
+import pokemonDataUrl from './pokemon-data.json?url';
 import type { Pokemon } from '../types';
 
-export class DataLoader {
-  private data: Pokemon[] = pokemons as Pokemon[];
+let pokemonDataPromise: Promise<Pokemon[]> | undefined;
 
-  async load(): Promise<void> {
-    this.data = pokemons as Pokemon[];
+export function loadPokemon(): Promise<Pokemon[]> {
+  if (!pokemonDataPromise) {
+    pokemonDataPromise = fetch(pokemonDataUrl)
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(`Pokédex data could not be loaded (HTTP ${response.status}).`);
+        }
+
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) {
+          throw new Error('Pokédex data returned an unexpected format.');
+        }
+
+        return data as Pokemon[];
+      })
+      .catch(error => {
+        pokemonDataPromise = undefined;
+        throw error;
+      });
   }
 
-  getPokemon(id: number): Pokemon | undefined {
-    return this.data.find((p: Pokemon) => p.id === id);
-  }
-
-  searchPokemons(query: string): Pokemon[] {
-    const lowerQuery = query.toLowerCase();
-    return this.data.filter((p: Pokemon) => 
-      (p.name && p.name.toLowerCase().includes(lowerQuery)) ||
-      (p.dexNumber && p.dexNumber.includes(lowerQuery)) ||
-      (p.description && p.description.toLowerCase().includes(lowerQuery))
-    );
-  }
-
-  getPokemonByType(types: string[]): Pokemon[] {
-    return this.data.filter((p: Pokemon) => 
-      types.some((t: string) => p.types.includes(t as any))
-    );
-  }
-
-  getAllPokemon(): Pokemon[] {
-    return this.data;
-  }
-
-  getStats(pokemon: Pokemon): Pokemon['stats'] {
-    const statSum = Object.values(pokemon.stats).reduce((a, b) => a + b, 0);
-    return { ...pokemon.stats, total: statSum };
-  }
+  return pokemonDataPromise;
 }
-
-export const loader = new DataLoader();

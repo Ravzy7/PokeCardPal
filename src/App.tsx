@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import type { Pokemon, PokemonGeneration, PokemonLocation, PokemonType } from './types';
-import { loader } from './data/loader';
+import { loadPokemon } from './data/loader';
 import { getTopPokemonCards, type PokemonCardListing } from './data/card-market';
+
+type DataLoadState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'success' };
 
 type CardMarketState =
   | { status: 'loading' }
@@ -26,7 +31,8 @@ const TYPE_COLORS: Record<string, string> = {
   Ghost: '#71648f',
   Dragon: '#6753b3',
   Steel: '#718898',
-  Dark: '#665c58'
+  Dark: '#665c58',
+  Fairy: '#d887a8'
 };
 
 const STAT_COLORS: Record<string, string> = {
@@ -34,19 +40,32 @@ const STAT_COLORS: Record<string, string> = {
   attack: '#d97467',
   defense: '#6f91b8',
   special: '#a27eb1',
+  specialDefense: '#8b79aa',
   speed: '#d2a34c'
 };
 
 const GENERATION_LABELS: Record<PokemonGeneration, string> = {
   1: 'Generation I',
   2: 'Generation II',
-  3: 'Generation III'
+  3: 'Generation III',
+  4: 'Generation IV',
+  5: 'Generation V'
 };
 
 const LOCATION_KEYS: Record<PokemonGeneration, keyof Pokemon['locations']> = {
   1: 'generationI',
   2: 'generationII',
-  3: 'generationIII'
+  3: 'generationIII',
+  4: 'generationIV',
+  5: 'generationV'
+};
+
+const GENERATION_ROMAN: Record<PokemonGeneration, string> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V'
 };
 
 const USD_PRICE_FORMATTER = new Intl.NumberFormat('en-US', {
@@ -114,6 +133,12 @@ function getCardImageSources(card: PokemonCardListing): string[] {
   ];
 
   return Array.from(new Set(sources.filter((source): source is string => Boolean(source))));
+}
+
+function getCardProductUrl(card: PokemonCardListing): string {
+  return card.productId
+    ? `https://www.tcgplayer.com/product/${card.productId}`
+    : `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(`${card.name} ${card.setName}`)}`;
 }
 
 function CardArtworkPreview({ card, pokemon }: { card: PokemonCardListing; pokemon: Pokemon }) {
@@ -195,11 +220,11 @@ function PokemonArtwork({ pokemon }: { pokemon: Pokemon }) {
   );
 }
 
-function StatRow({ name, value }: { name: string; value: number }) {
+function StatRow({ name, value, label }: { name: string; value: number; label: string }) {
   const percentage = Math.min((value / 255) * 100, 100);
   return (
     <div className="stat-row">
-      <span className="stat-label">{name}</span>
+      <span className="stat-label">{label}</span>
       <div className="stat-track" aria-hidden="true">
         <div className="stat-fill" style={{ width: `${percentage}%`, background: STAT_COLORS[name.toLowerCase()] ?? '#6b9b74' }} />
       </div>
@@ -273,7 +298,10 @@ function MapSketch({ location, generation }: { location: PokemonLocation; genera
 
 export default function Pokedex() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPokemon, setSelectedPokemon] = useState<Pokemon | null>(() => loader.getPokemon(1) ?? null);
+  const [allPokemon, setAllPokemon] = useState<Pokemon[]>([]);
+  const [dataLoadState, setDataLoadState] = useState<DataLoadState>({ status: 'loading' });
+  const [dataLoadAttempt, setDataLoadAttempt] = useState(0);
+  const [selectedPokemon, setSelectedPokemon] = useState<Pokemon | null>(null);
   const [sortBy, setSortBy] = useState<'id' | 'name' | 'total'>('id');
   const [typeFilter, setTypeFilter] = useState<PokemonType[]>([]);
   const [generationFilter, setGenerationFilter] = useState<'all' | PokemonGeneration>('all');
@@ -283,11 +311,12 @@ export default function Pokedex() {
   const [spriteColor, setSpriteColor] = useState('#8cae81');
   const [cardMarketState, setCardMarketState] = useState<CardMarketState>({ status: 'loading' });
   const [cardRetry, setCardRetry] = useState(0);
+  const [showAllCards, setShowAllCards] = useState(false);
 
-  const allPokemon = useMemo(() => loader.getAllPokemon(), []);
   const pokemonListRef = useRef<HTMLDivElement>(null);
   const cardCacheRef = useRef(new Map<number, PokemonCardListing[]>());
   const cardCarouselRef = useRef<HTMLOListElement>(null);
+  const allCardsDialogRef = useRef<HTMLDialogElement>(null);
   const allTypes = useMemo(
     () => Array.from(new Set(allPokemon.flatMap(pokemon => pokemon.types))).sort(),
     [allPokemon]
@@ -296,6 +325,30 @@ export default function Pokedex() {
   const detailBackground = darkMode
     ? `color-mix(in srgb, ${spriteColor} 18%, #080808)`
     : `linear-gradient(120deg, color-mix(in srgb, ${spriteColor} 17%, #f8faf5), color-mix(in srgb, ${spriteColor} 12%, #eef5eb))`;
+
+  useEffect(() => {
+    let isCurrent = true;
+    setDataLoadState({ status: 'loading' });
+
+    loadPokemon()
+      .then(pokemon => {
+        if (!isCurrent) return;
+        setAllPokemon(pokemon);
+        setSelectedPokemon(pokemon[0] ?? null);
+        setDataLoadState({ status: 'success' });
+      })
+      .catch(error => {
+        if (!isCurrent) return;
+        setDataLoadState({
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Pokédex data could not be loaded.'
+        });
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [dataLoadAttempt]);
 
   const filteredPokemon = useMemo(() => {
     let results = allPokemon;
@@ -382,6 +435,13 @@ export default function Pokedex() {
   }, [selectedPokemon, cardRetry]);
 
   useEffect(() => {
+    const dialog = allCardsDialogRef.current;
+    if (!dialog) return;
+    if (showAllCards && !dialog.open) dialog.showModal();
+    if (!showAllCards && dialog.open) dialog.close();
+  }, [showAllCards]);
+
+  useEffect(() => {
     const list = pokemonListRef.current;
     if (!list) return;
 
@@ -412,6 +472,7 @@ export default function Pokedex() {
       setCardMarketState(cardCacheRef.current.has(pokemon.id)
         ? { status: 'success', cards: cardCacheRef.current.get(pokemon.id) ?? [] }
         : { status: 'loading' });
+      setShowAllCards(false);
     }
     setSelectedPokemon(pokemon);
     setLocationGeneration(pokemon.generation);
@@ -446,8 +507,8 @@ export default function Pokedex() {
             <div className="app-brand">
               <div className="brand-mark" aria-hidden="true">PD</div>
               <div>
-                <h1 className="brand-name">Pokedex pad</h1>
-                <div className="brand-caption">National Dex · #001–#386</div>
+                <h1 className="brand-name">PokeCardPal</h1>
+                <div className="brand-caption">National Dex · #001–#649</div>
               </div>
             </div>
 
@@ -456,7 +517,9 @@ export default function Pokedex() {
                 { value: 'all', label: 'All' },
                 { value: 1, label: 'Gen I' },
                 { value: 2, label: 'Gen II' },
-                { value: 3, label: 'Gen III' }
+                { value: 3, label: 'Gen III' },
+                { value: 4, label: 'Gen IV' },
+                { value: 5, label: 'Gen V' }
               ] as const).map(({ value, label }) => (
                 <button
                   key={label}
@@ -545,7 +608,16 @@ export default function Pokedex() {
             <span className="result-count">{filteredPokemon.length} / {allPokemon.length}</span>
           </div>
           <div className="pokemon-list" ref={pokemonListRef}>
-            {filteredPokemon.length > 0 ? filteredPokemon.map(pokemon => (
+            {dataLoadState.status === 'loading' ? (
+              <div className="empty-list" role="status">Loading Pokédex data…</div>
+            ) : dataLoadState.status === 'error' ? (
+              <div className="empty-list" role="alert">
+                <p>{dataLoadState.message}</p>
+                <button type="button" onClick={() => setDataLoadAttempt(attempt => attempt + 1)}>
+                  Try again
+                </button>
+              </div>
+            ) : filteredPokemon.length > 0 ? filteredPokemon.map(pokemon => (
               <button
                 type="button"
                 className="pokemon-list-row"
@@ -601,7 +673,16 @@ export default function Pokedex() {
                   {Object.entries(selectedPokemon.stats)
                     .filter(([name]) => name !== 'total')
                     .map(([name, value]) => (
-                      <StatRow key={name} name={name} value={value} />
+                      <StatRow
+                        key={name}
+                        name={name}
+                        value={value}
+                        label={name === 'specialDefense'
+                          ? 'Sp. Def'
+                          : name === 'special' && selectedPokemon.generation >= 3
+                            ? 'Sp. Atk'
+                            : name}
+                      />
                     ))}
                 </div>
                 <div className="stat-total">Total base stats: {selectedPokemon.stats.total ?? 0}</div>
@@ -613,7 +694,7 @@ export default function Pokedex() {
                   <span className="section-subtitle">Encounter locations</span>
                 </h3>
                 <div className="location-generation-tabs" role="group" aria-label="Location game generation">
-                  {([1, 2, 3] as const).map(generation => (
+                  {([1, 2, 3, 4, 5] as const).map(generation => (
                     <button
                       key={generation}
                       type="button"
@@ -621,7 +702,7 @@ export default function Pokedex() {
                       aria-pressed={locationGeneration === generation}
                       onClick={() => changeLocationGeneration(generation)}
                     >
-                      Gen {['', 'I', 'II', 'III'][generation]}
+                      Gen {GENERATION_ROMAN[generation]}
                     </button>
                   ))}
                 </div>
@@ -689,13 +770,11 @@ export default function Pokedex() {
                   cardMarketState.cards.length > 0 ? (
                     <>
                       <ol className="card-carousel" ref={cardCarouselRef} aria-label={`${selectedPokemon.name} trading cards`}>
-                        {cardMarketState.cards.map((card, index) => (
+                        {cardMarketState.cards.slice(0, 5).map((card, index) => (
                           <li className="card-carousel-slide" key={card.id}>
                             <a
                               className="card-preview-link"
-                              href={card.productId
-                                ? `https://www.tcgplayer.com/product/${card.productId}`
-                                : `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(`${card.name} ${card.setName}`)}`}
+                              href={getCardProductUrl(card)}
                               target="_blank"
                               rel="noreferrer"
                               aria-label={`View ${card.name} on TCGplayer`}
@@ -718,6 +797,15 @@ export default function Pokedex() {
                           </li>
                         ))}
                       </ol>
+                      {cardMarketState.cards.length > 5 && (
+                        <button
+                          className="see-more-cards"
+                          type="button"
+                          onClick={() => setShowAllCards(true)}
+                        >
+                          See More Cards
+                        </button>
+                      )}
                       <p className="card-market-disclaimer">
                         Images load from TCGplayer with TCGdex fallbacks; ungraded market prices may change.
                       </p>
@@ -729,12 +817,72 @@ export default function Pokedex() {
                   )
                 )}
               </section>
+
+              <dialog
+                ref={allCardsDialogRef}
+                className="cards-dialog"
+                aria-labelledby="all-cards-title"
+                aria-describedby="all-cards-description"
+                onCancel={event => {
+                  event.preventDefault();
+                  setShowAllCards(false);
+                }}
+                onClick={event => {
+                  if (event.target === event.currentTarget) setShowAllCards(false);
+                }}
+              >
+                <header className="cards-dialog-header">
+                  <div>
+                    <h2 id="all-cards-title">{selectedPokemon.name} trading cards</h2>
+                    <p id="all-cards-description">
+                      Showing the {cardMarketState.status === 'success' ? cardMarketState.cards.length : 0} most expensive cards with TCGplayer market prices.
+                    </p>
+                  </div>
+                  <button type="button" className="cards-dialog-close" onClick={() => setShowAllCards(false)} aria-label="Close card list">
+                    ×
+                  </button>
+                </header>
+                <ol className="all-cards-list">
+                  {cardMarketState.status === 'success' && cardMarketState.cards.map((card, index) => (
+                    <li className="all-cards-row" key={card.id}>
+                      <span className="all-cards-rank">{String(index + 1).padStart(2, '0')}</span>
+                      <a
+                        className="all-cards-thumbnail"
+                        href={getCardProductUrl(card)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View ${card.name} on TCGplayer`}
+                      >
+                        <CardArtworkPreview card={card} pokemon={selectedPokemon} />
+                      </a>
+                      <span className="all-cards-info">
+                        <strong>{card.name}</strong>
+                        <span>{card.setName} · #{card.localId} · {card.rarity} · {card.variant}</span>
+                      </span>
+                      <span className="all-cards-price">
+                        <strong>{USD_PRICE_FORMATTER.format(card.marketPrice)}</strong>
+                        <span>TCGplayer market · USD</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </dialog>
             </article>
           ) : (
             <div className="empty-details">
               <div className="empty-details-icon" aria-hidden="true">◉</div>
-              <h2>Choose a Pokémon</h2>
-              <p>Select a pixel sprite from the list to see its artwork, Pokédex details, stats, and game locations.</p>
+              <h2>
+                {dataLoadState.status === 'loading'
+                  ? 'Loading Pokédex'
+                  : dataLoadState.status === 'error'
+                    ? 'Pokédex unavailable'
+                    : 'Choose a Pokémon'}
+              </h2>
+              <p>
+                {dataLoadState.status === 'error'
+                  ? dataLoadState.message
+                  : 'Select a pixel sprite from the list to see its artwork, Pokédex details, stats, and game locations.'}
+              </p>
             </div>
           )}
         </section>
