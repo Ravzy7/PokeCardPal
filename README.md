@@ -1,12 +1,13 @@
 # PokeCardPal
 
-A searchable Pokédex for all 649 Pokémon from Generations I–V. Browse sprites and artwork, compare base stats, explore game-specific encounters, and view trading card prices.
+A searchable Pokédex for all 898 Pokémon from Generations I–VIII. Browse sprites and artwork, compare base stats, explore game-specific encounters, and view trading card prices.
 
 ## Features
 
 - Search by Pokémon name, Pokédex number, or species.
 - Filter by generation and type; sort by number, name, or base-stat total.
 - View sprites, artwork, descriptions, stats, and encounter locations.
+- Compare standard and shiny artwork; see type-colored detail backgrounds with type emblems.
 - See original schematic location illustrations (not official game maps).
 - Browse a five-card carousel and up to 50 cards ranked by TCGplayer market price.
 - Switch between light and dark themes; layouts adapt to smaller screens.
@@ -37,9 +38,9 @@ npm run preview
 
 ## Data and external services
 
-Pokémon records are bundled as a separate JSON asset and loaded once when the app starts. Search, filters, stats, and encounter data are available after that load without an API connection. Sprites and artwork are served by PokeAPI. Card listings and TCGplayer market prices are requested from TCGdex at runtime, so those features require an internet connection and prices may change.
+Pokémon records for National Pokédex #001–#898 are bundled as a separate JSON asset and loaded once when the app starts. Search, filters, stats, descriptions, and Gen I–VIII encounter data are available after that load without an API connection. Pokémon data, sprites, and artwork are sourced from PokeAPI. Card listings and TCGplayer market prices are requested from TCGdex at runtime, so those features require an internet connection and prices may change.
 
-Card images are requested from TCGplayer when available, with TCGdex image fallbacks. Pokémon imagery, names, and related marks belong to their respective owners; this project is an unofficial fan application and is not affiliated with or endorsed by them.
+Card images are requested from TCGplayer when available, with TCGdex image fallbacks. Type emblems use Lucide icons under the [ISC license](https://github.com/lucide-icons/lucide/blob/main/LICENSE). Pokémon imagery, names, and related marks belong to their respective owners; this project is an unofficial fan application and is not affiliated with or endorsed by them.
 
 ## Project structure
 
@@ -47,6 +48,7 @@ Card images are requested from TCGplayer when available, with TCGdex image fallb
 .
 ├── .github/workflows/ci.yml
 ├── index.html
+├── public/pokeball.svg
 ├── src/
 │   ├── data/
 │   │   ├── card-market.ts

@@ -78,12 +78,13 @@ button {
   width: 42px;
   height: 42px;
   place-items: center;
-  border-radius: 12px;
-  background: #2f7042;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: -0.5px;
+  flex: 0 0 auto;
+}
+
+.brand-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-name {
@@ -106,6 +107,8 @@ button {
 .generation-tabs {
   display: flex;
   flex: 0 0 auto;
+  max-width: calc(100vw - 32px);
+  overflow-x: auto;
   gap: 3px;
   padding: 4px;
   border: 1px solid #e7ebe5;
@@ -114,6 +117,7 @@ button {
 }
 
 .generation-tab {
+  flex: 0 0 auto;
   padding: 8px 11px;
   border: 0;
   border-radius: 8px;
@@ -122,6 +126,7 @@ button {
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   transition: color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
 
@@ -554,8 +559,10 @@ button {
 }
 
 .detail-hero {
+  position: relative;
   display: grid;
   min-height: 290px;
+  overflow: hidden;
   grid-template-columns: minmax(0, 1fr) minmax(190px, 38%);
   align-items: center;
   gap: 16px;
@@ -566,6 +573,45 @@ button {
     radial-gradient(ellipse at 82% 55%, rgb(200 224 193 / 58%), transparent 35%),
     linear-gradient(120deg, #f8faf5, #eef5eb);
   transition: background 420ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.detail-hero-copy,
+.detail-artwork-frame {
+  position: relative;
+  z-index: 1;
+}
+
+.type-emblems {
+  position: absolute;
+  bottom: 8px;
+  left: clamp(18px, 3vw, 30px);
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.type-emblems-dual {
+  gap: 3px;
+}
+
+.type-emblem {
+  display: grid;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  place-items: center;
+  opacity: 0.32;
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 900;
+  line-height: 1;
+  filter: drop-shadow(0 3px 5px rgb(255 255 255 / 24%));
+  transform: rotate(-12deg);
+}
+
+.type-emblems-dual .type-emblem {
+  font-size: clamp(34px, 4.5vw, 56px);
 }
 
 .detail-eyebrow {
@@ -626,6 +672,46 @@ button {
   object-fit: contain;
   filter: drop-shadow(0 14px 12px rgb(39 61 43 / 14%));
   animation: artwork-float 5.2s ease-in-out 500ms infinite;
+}
+
+.shiny-showcase {
+  display: grid;
+  min-height: 132px;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 12px 18px;
+  border: 1px solid #e5eae2;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.shiny-showcase-copy .section-heading {
+  margin: 0 0 6px;
+}
+
+.shiny-showcase-copy p {
+  margin: 0;
+  color: #89958b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.shiny-artwork-frame {
+  display: grid;
+  width: 100px;
+  height: 108px;
+  place-items: center;
+}
+
+.shiny-artwork {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px rgb(39 61 43 / 14%));
 }
 
 .detail-section {
@@ -1352,7 +1438,7 @@ button {
 }
 
 .dark-mode .brand-mark {
-  background: #171717;
+  background: transparent;
 }
 
 .dark-mode .brand-name,
@@ -1461,6 +1547,19 @@ button {
 .dark-mode .detail-hero {
   border-color: #292929;
   background: #080808;
+}
+
+.dark-mode .shiny-showcase {
+  border-color: #292929;
+  background: #111;
+}
+
+.dark-mode .shiny-showcase-copy p {
+  color: #969696;
+}
+
+.dark-mode .type-emblem {
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 35%));
 }
 
 .dark-mode .detail-eyebrow,
@@ -1621,6 +1720,7 @@ button {
 
 @media (max-width: 1050px) {
   .app-toolbar {
+    flex-wrap: wrap;
     gap: 12px;
     padding-right: 16px;
     padding-left: 16px;
@@ -1714,6 +1814,15 @@ button {
     height: 180px;
   }
 
+  .shiny-showcase {
+    grid-template-columns: minmax(0, 1fr) 88px;
+  }
+
+  .shiny-artwork-frame {
+    width: 88px;
+    height: 96px;
+  }
+
   .stat-grid {
     grid-template-columns: 1fr;
   }
@@ -1727,7 +1836,6 @@ button {
   .brand-mark {
     width: 36px;
     height: 36px;
-    font-size: 21px;
   }
 
   .generation-tab {
@@ -1766,7 +1874,7 @@ button {
   .pokemon-list-row:hover .pixel-sprite-frame,
   .pokemon-list-row:hover .pixel-sprite,
   .detail-hero:hover .detail-artwork-frame,
-  .detail-hero:hover > div:first-child,
+  .detail-hero:hover .detail-hero-copy,
   .location-map-card:hover {
     transform: none;
   }

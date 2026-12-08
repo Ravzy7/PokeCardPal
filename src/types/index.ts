@@ -1,4 +1,4 @@
-// Pokédex Generations I-V Type Definitions
+// Pokédex Generations I-VIII Type Definitions
 
 export type PokemonType =
   | "Normal"
@@ -20,7 +20,7 @@ export type PokemonType =
   | "Dark"
   | "Fairy";
 
-export type PokemonGeneration = 1 | 2 | 3 | 4 | 5;
+export type PokemonGeneration = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface PokemonLocation {
   name: string;
@@ -54,5 +54,8 @@ export interface Pokemon {
     generationIII: PokemonLocation[];
     generationIV: PokemonLocation[];
     generationV: PokemonLocation[];
+    generationVI: PokemonLocation[];
+    generationVII: PokemonLocation[];
+    generationVIII: PokemonLocation[];
   };
 }

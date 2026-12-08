@@ -1,4 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bug,
+  Circle,
+  Cog,
+  Dna,
+  Droplet,
+  Eye,
+  Flame,
+  Ghost,
+  Leaf,
+  Mountain,
+  Moon,
+  Pickaxe,
+  Skull,
+  Sparkles,
+  Snowflake,
+  Swords,
+  Wind,
+  Zap,
+  type LucideIcon
+} from 'lucide-react';
 import './App.css';
 import type { Pokemon, PokemonGeneration, PokemonLocation, PokemonType } from './types';
 import { loadPokemon } from './data/loader';
@@ -35,6 +56,27 @@ const TYPE_COLORS: Record<string, string> = {
   Fairy: '#d887a8'
 };
 
+const TYPE_ICONS: Record<PokemonType, LucideIcon> = {
+  Normal: Circle,
+  Fire: Flame,
+  Water: Droplet,
+  Electric: Zap,
+  Grass: Leaf,
+  Ice: Snowflake,
+  Fighting: Swords,
+  Poison: Skull,
+  Ground: Mountain,
+  Flying: Wind,
+  Psychic: Eye,
+  Bug,
+  Rock: Pickaxe,
+  Ghost,
+  Dragon: Dna,
+  Steel: Cog,
+  Dark: Moon,
+  Fairy: Sparkles
+};
+
 const STAT_COLORS: Record<string, string> = {
   hp: '#70aa77',
   attack: '#d97467',
@@ -49,7 +91,10 @@ const GENERATION_LABELS: Record<PokemonGeneration, string> = {
   2: 'Generation II',
   3: 'Generation III',
   4: 'Generation IV',
-  5: 'Generation V'
+  5: 'Generation V',
+  6: 'Generation VI',
+  7: 'Generation VII',
+  8: 'Generation VIII'
 };
 
 const LOCATION_KEYS: Record<PokemonGeneration, keyof Pokemon['locations']> = {
@@ -57,7 +102,10 @@ const LOCATION_KEYS: Record<PokemonGeneration, keyof Pokemon['locations']> = {
   2: 'generationII',
   3: 'generationIII',
   4: 'generationIV',
-  5: 'generationV'
+  5: 'generationV',
+  6: 'generationVI',
+  7: 'generationVII',
+  8: 'generationVIII'
 };
 
 const GENERATION_ROMAN: Record<PokemonGeneration, string> = {
@@ -65,7 +113,10 @@ const GENERATION_ROMAN: Record<PokemonGeneration, string> = {
   2: 'II',
   3: 'III',
   4: 'IV',
-  5: 'V'
+  5: 'V',
+  6: 'VI',
+  7: 'VII',
+  8: 'VIII'
 };
 
 const USD_PRICE_FORMATTER = new Intl.NumberFormat('en-US', {
@@ -220,6 +271,30 @@ function PokemonArtwork({ pokemon }: { pokemon: Pokemon }) {
   );
 }
 
+function ShinyPokemonArtwork({ pokemon }: { pokemon: Pokemon }) {
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const sources = [
+    pokemon.spriteUrl.replace('/official-artwork/', '/official-artwork/shiny/'),
+    pokemon.pixelSpriteUrl.replace('/pokemon/', '/pokemon/shiny/')
+  ];
+  const source = sources[sourceIndex];
+
+  if (!source) {
+    return <span className="sprite-fallback" role="img" aria-label={`${pokemon.name} shiny artwork unavailable`}>Shiny artwork unavailable</span>;
+  }
+
+  return (
+    <img
+      className="shiny-artwork"
+      src={source}
+      alt={`${pokemon.name} shiny artwork`}
+      loading="eager"
+      decoding="async"
+      onError={() => setSourceIndex(index => index + 1)}
+    />
+  );
+}
+
 function StatRow({ name, value, label }: { name: string; value: number; label: string }) {
   const percentage = Math.min((value / 255) * 100, 100);
   return (
@@ -322,9 +397,12 @@ export default function Pokedex() {
     [allPokemon]
   );
   const pageBackground = `color-mix(in srgb, ${spriteColor} ${darkMode ? '14%' : '22%'}, ${darkMode ? '#000000' : '#f1f3ed'})`;
-  const detailBackground = darkMode
-    ? `color-mix(in srgb, ${spriteColor} 18%, #080808)`
-    : `linear-gradient(120deg, color-mix(in srgb, ${spriteColor} 17%, #f8faf5), color-mix(in srgb, ${spriteColor} 12%, #eef5eb))`;
+  const detailBaseColor = darkMode ? '#080808' : '#f8faf5';
+  const primaryTypeColor = TYPE_COLORS[selectedPokemon?.types[0] ?? ''] ?? '#8cae81';
+  const secondaryTypeColor = TYPE_COLORS[selectedPokemon?.types[1] ?? ''] ?? primaryTypeColor;
+  const detailBackground = (selectedPokemon?.types.length ?? 0) > 1
+    ? `linear-gradient(45deg, color-mix(in srgb, ${primaryTypeColor} 24%, ${detailBaseColor}) 0%, color-mix(in srgb, ${primaryTypeColor} 24%, ${detailBaseColor}) 50%, color-mix(in srgb, ${secondaryTypeColor} 24%, ${detailBaseColor}) 50%, color-mix(in srgb, ${secondaryTypeColor} 24%, ${detailBaseColor}) 100%)`
+    : `linear-gradient(135deg, color-mix(in srgb, ${primaryTypeColor} 24%, ${detailBaseColor}), color-mix(in srgb, ${primaryTypeColor} 14%, ${detailBaseColor}))`;
 
   useEffect(() => {
     let isCurrent = true;
@@ -505,10 +583,12 @@ export default function Pokedex() {
         <div className="app-toolbar">
           <div className="brand-stack">
             <div className="app-brand">
-              <div className="brand-mark" aria-hidden="true">PD</div>
+              <div className="brand-mark" aria-hidden="true">
+                <img className="brand-icon" src={`${import.meta.env.BASE_URL}pokeball.svg`} alt="" />
+              </div>
               <div>
                 <h1 className="brand-name">PokeCardPal</h1>
-                <div className="brand-caption">National Dex · #001–#649</div>
+                <div className="brand-caption">National Dex · #001–#898</div>
               </div>
             </div>
 
@@ -519,7 +599,10 @@ export default function Pokedex() {
                 { value: 2, label: 'Gen II' },
                 { value: 3, label: 'Gen III' },
                 { value: 4, label: 'Gen IV' },
-                { value: 5, label: 'Gen V' }
+                { value: 5, label: 'Gen V' },
+                { value: 6, label: 'Gen VI' },
+                { value: 7, label: 'Gen VII' },
+                { value: 8, label: 'Gen VIII' }
               ] as const).map(({ value, label }) => (
                 <button
                   key={label}
@@ -649,7 +732,20 @@ export default function Pokedex() {
           {selectedPokemon ? (
             <article className="pokemon-detail" key={selectedPokemon.id}>
               <section className="detail-hero" style={{ background: detailBackground }}>
-                <div>
+                <div
+                  className={`type-emblems${selectedPokemon.types.length > 1 ? ' type-emblems-dual' : ''}`}
+                  aria-hidden="true"
+                >
+                  {selectedPokemon.types.map(type => {
+                    const TypeIcon = TYPE_ICONS[type];
+                    return (
+                      <span className="type-emblem" key={type} style={{ color: TYPE_COLORS[type] }}>
+                        <TypeIcon aria-hidden="true" size="1em" strokeWidth={2.25} />
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="detail-hero-copy">
                   <div className="detail-eyebrow">{GENERATION_LABELS[selectedPokemon.generation]} · {selectedPokemon.species}</div>
                   <h2 className="detail-title">{selectedPokemon.name}</h2>
                   <div className="detail-dex">{selectedPokemon.dexNumber} · National Pokédex</div>
@@ -659,6 +755,16 @@ export default function Pokedex() {
                 </div>
                 <div className="detail-artwork-frame">
                   <PokemonArtwork pokemon={selectedPokemon} />
+                </div>
+              </section>
+
+              <section className="shiny-showcase" aria-label={`${selectedPokemon.name} shiny form`}>
+                <div className="shiny-showcase-copy">
+                  <h3 className="section-heading">Shiny form</h3>
+                  <p>See this Pokémon's alternate-color appearance.</p>
+                </div>
+                <div className="shiny-artwork-frame">
+                  <ShinyPokemonArtwork pokemon={selectedPokemon} />
                 </div>
               </section>
 
@@ -694,7 +800,7 @@ export default function Pokedex() {
                   <span className="section-subtitle">Encounter locations</span>
                 </h3>
                 <div className="location-generation-tabs" role="group" aria-label="Location game generation">
-                  {([1, 2, 3, 4, 5] as const).map(generation => (
+                  {([1, 2, 3, 4, 5, 6, 7, 8] as const).map(generation => (
                     <button
                       key={generation}
                       type="button"
